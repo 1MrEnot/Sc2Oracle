@@ -5,6 +5,8 @@ namespace Sc2Oracle.Tests;
 public class Sc2RandomTests
 {
     private const double MaxErr = 0.5;
+
+    #region internal
     
     [Test]
     [TestCase(3835210082, ExpectedResult = (uint)1615898728)]
@@ -19,7 +21,7 @@ public class Sc2RandomTests
     [TestCase((uint)2619095650, (uint)2692760624, ExpectedResult = (uint)138610093)]
     [TestCase((uint)138610093, (uint)2624859156, ExpectedResult = (uint)360989302)]
     [TestCase((uint)360989302, (uint)2556957932, ExpectedResult = (uint)1826663012)]
-    public uint Seed0RollerIsCorrect(uint seed0, uint seed1)
+    public uint Seed0RollIsCorrect(uint seed0, uint seed1)
     {
         var seed = Sc2Random.RollNextSeed(new Sc2RandomSeed(seed0, seed1));
         return seed.Seed0;
@@ -34,7 +36,7 @@ public class Sc2RandomTests
     [TestCase((uint)2619095650, (uint)2692760624, ExpectedResult = (uint)2624859156)]
     [TestCase((uint)138610093, (uint)2624859156, ExpectedResult = (uint)2556957932)]
     [TestCase((uint)360989302, (uint)2556957932, ExpectedResult = (uint)2489116880)]
-    public uint Seed1RollerIsCorrect(uint seed0, uint seed1)
+    public uint Seed1RollIsCorrect(uint seed0, uint seed1)
     {
         var seed = Sc2Random.RollNextSeed(new Sc2RandomSeed(seed0, seed1));
         return seed.Seed1;
@@ -53,6 +55,10 @@ public class Sc2RandomTests
         return Sc2Random.GetInitialSeed0(seed);
     }
     
+    #endregion
+
+    #region int
+    
     [TestCase(0, -2147483647, 2147483647, ExpectedResult = -1765897559)]
     [TestCase(321, -2147483647, 2147483647, ExpectedResult = -1117559403)]
     [TestCase(unchecked((int)0xC0D95DA8), -2147483647, 214748364, ExpectedResult = -412859780)]
@@ -62,15 +68,7 @@ public class Sc2RandomTests
         return rng.Random(min, max);
     }
     
-    [TestCaseSource(nameof(FixedTestCases))]
-    public void FixedIsCorrect(int seed, Fixed min, Fixed max, Fixed expected)
-    {
-        var rng = Sc2Random.FromEditor(seed);
-        var value = rng.Random(min, max);
         
-        Assert.That(value, Is.EqualTo(expected));
-    }
-    
     [TestCase(41, -74, 187, 6, ExpectedResult = new[] { -17, 92, -5, 47, 148, 42})]
     [TestCase(1024, -321, 321, 6, ExpectedResult = new[] { 301, -283, 318, 199, 75, -114 })]
     public int[] IntSequenceIsCorrect(int seed, int min, int max, int count)
@@ -85,13 +83,29 @@ public class Sc2RandomTests
         return res;
     }
     
-    // todo fix
+    #endregion
+
+    #region fixed
+    
+    [TestCaseSource(nameof(FixedTestCases))]
+    public void FixedIsCorrect(int seed, Fixed min, Fixed max, Fixed expected)
+    {
+        var rng = Sc2Random.FromEditor(seed);
+        var value = rng.Random(min, max);
+        
+        Assert.That(value, Is.EqualTo(expected));
+    }
+
+    #endregion
+
+    #region shapes
+    
     [Test]
     public void RandomCirclePointIsCorrect()
     {
         var shape = new Circle(new Point(50, 65), 15);
         
-        var rnd = Sc2Random.FromEditor(0);
+        var rng = Sc2Random.FromEditor(0);
         var expectedPoints = new Point[]
         {
             new(50.3777, 65.49),
@@ -140,9 +154,9 @@ public class Sc2RandomTests
         {
             foreach (var point in expectedPoints)
             {
-                var rndPoint = rnd.RandomPoint(shape);
-                Assert.That((double)rndPoint.X, Is.EqualTo((double)point.X).Within(MaxErr));
-                Assert.That((double)rndPoint.Y, Is.EqualTo((double)point.Y).Within(MaxErr));
+                var rngPoint = rng.RandomPoint(shape);
+                Assert.That((double)rngPoint.X, Is.EqualTo((double)point.X).Within(MaxErr));
+                Assert.That((double)rngPoint.Y, Is.EqualTo((double)point.Y).Within(MaxErr));
             }
         });
     }
@@ -153,7 +167,7 @@ public class Sc2RandomTests
         const int side = 15;
         var shape = new Rectangle(new Point(50, 65), side, side);
         
-        var rnd = Sc2Random.FromEditor(0);
+        var rng = Sc2Random.FromEditor(0);
         var expectedPoints = new Point[]
         {
             new(44.6826, 57.6025),
@@ -202,12 +216,14 @@ public class Sc2RandomTests
         {
             foreach (var point in expectedPoints)
             {
-                var rndPoint = rnd.RandomPoint(shape);
-                Assert.That((double)rndPoint.X, Is.EqualTo((double)point.X).Within(MaxErr));
-                Assert.That((double)rndPoint.Y, Is.EqualTo((double)point.Y).Within(MaxErr));
+                var rngPoint = rng.RandomPoint(shape);
+                Assert.That((double)rngPoint.X, Is.EqualTo((double)point.X).Within(MaxErr));
+                Assert.That((double)rngPoint.Y, Is.EqualTo((double)point.Y).Within(MaxErr));
             }
         });
     }
+    
+    #endregion
     
     // seed, min, max, expected
     public static object[] FixedTestCases =
