@@ -212,8 +212,8 @@ public class Sc2RandomTests
     // seed, min, max, expected
     public static object[] FixedTestCases =
     {
-        new object[] { 41, Fixed.FromValue(-321), Fixed.FromValue(321), Fixed.FromInnerRepr(0x0001CFF2) },
-        new object[] { 1024, Fixed.FromValue(-321), Fixed.FromValue(321), Fixed.FromInnerRepr(0xFFFAE56E) },
+        new object[] { 41, Fixed.FromValue(-321), Fixed.FromValue(321), Fixed.FromRepr(0x0001CFF2) },
+        new object[] { 1024, Fixed.FromValue(-321), Fixed.FromValue(321), Fixed.FromRepr(0xFFFAE56E) },
     };
     
     private static void FunctionsAreEqual<TRes>(Func<uint, TRes> f1, Func<uint, TRes> f2) 

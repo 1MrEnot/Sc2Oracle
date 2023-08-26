@@ -11,19 +11,120 @@ public readonly record struct Point(Fixed X, Fixed Y)
 }
 
 
-public record struct Circle(Point Ceneter, Fixed Radius) : IShape
+public record struct Circle(Point Ceneter, Fixed Diameter) : IShape
 {
-    // not really correct
-    public Point RandomPoint(ISc2Random rnd)
+    public Fixed Radius => Diameter / 2;
+    
+    public Point RandomPoint(ISc2Random rnd) => RandomPointInGame(rnd);
+    
+    private Point RandomPointInGame(ISc2Random rnd)
     {
-        var angleInDegrees = rnd.Random(Fixed.Zero, 8);
-        var radius = rnd.Random(Fixed.Zero, Fixed.One) * Radius;
+        long mul;
         
-        var angleInRadians = (double)angleInDegrees * Math.PI / 4;
-        var (sin, cos) = Math.SinCos(angleInRadians);
+        var edx = 0u;
+        var temp08 = rnd.Random(Fixed.Zero, 8).InnerRepr;
+        var esi = temp08;
+        var ecx = rnd.Random(Fixed.Zero, Fixed.One).InnerRepr;
+        var eax = FixedMath.DoubleRadiansSin(Fixed.FromRepr(ecx)).InnerRepr;
         
-        var dx = radius * cos;
-        var dy = radius * sin;
+        ecx = eax;
+        eax = Radius.InnerRepr;
+
+        eax = (uint)Math.BigMul((int)ecx, (int)eax) >> 0x0c;
+        esi += 0x2000;
+        // REP-START
+        esi <<= 17;
+        ecx = esi;
+        edx >>>= 0x0C;
+
+        var temp04 = eax;
+        
+        eax = F1(ecx);
+        var ebx = 0x184E3C88; // [ebp+8] NO-COPY
+
+        eax >>= 18;
+        esi = (uint)((int)esi >> 31);
+        eax ^= esi;
+        eax -= esi;
+        ecx = eax;
+        eax = temp04;
+
+        mul = Math.BigMul((int)eax, (int)ecx);
+        edx = (uint)(mul >> 32);
+        var dx  = (uint)(mul >> 0x0C);
+        // REP-FIN
+        
+        // REP2-START
+        esi = temp08;
+        esi <<= 17;
+        ecx = esi;
+        edx >>>= 0x0C;
+        
+        eax = F1(ecx);
+
+        eax >>= 18;
+        esi = (uint)((int)esi >> 31);
+        eax ^= esi;
+        eax -= esi;
+        ecx = eax;
+        eax = temp04;
+        mul = Math.BigMul((int)eax, (int)ecx);
+        edx = (uint)(mul >> 32);
+        // REP2-FIN
+
+        var dy  = (uint)(mul >> 0x0C);
+        
+        var res = Ceneter.Shifted(
+            Fixed.FromRepr(dx), 
+            Fixed.FromRepr(dy)
+        );
+        
+        return res;
+    }
+    
+    private uint F1(uint ecx)
+    {
+        var esi = ecx;
+        esi = (uint)((int)esi >> 24);
+        esi &= 0x7F;
+
+        var ebx = Arr1[esi * 2 + 1];
+        var edi = Arr1[esi * 2];
+        ecx &= 0x00FFFFFF;
+        ecx <<= 7;
+        var eax = edi;
+
+        var mul = Math.BigMul((int)eax, (int)ecx);
+        var edx = (uint)(mul >> 32);
+
+        eax = Arr1[esi * 2 + 3];
+        eax += edx * 2;
+        eax -= ebx;
+        eax -= edi;
+
+        mul = Math.BigMul((int)eax, (int)ecx);
+        edx = (uint)(mul >> 32);
+
+        eax = ebx + 2 * edx + 8;
+
+        return eax;
+    }
+    
+    private static readonly uint[] Arr1 = { 
+        4294963328, 0, 4294955393, 26350943, 4294947465, 52686014, 4294939549, 78989348, 4294931650, 105245103, 4294923773, 131437461, 4294915921, 157550647, 4294908101, 183568930, 4294900316, 209476638, 4294892572, 235258165, 4294884872, 260897981, 4294877222, 286380642, 4294869627, 311690798, 4294862090, 336813204, 4294854617, 361732725, 4294847211, 386434352, 4294839878, 410903206, 4294832622, 435124547, 4294825447, 459083785, 4294818357, 482766489, 4294811357, 506158392, 4294804451, 529245403, 4294797643, 552013618, 4294790937, 574449320, 4294784337, 596538995, 4294777848, 618269337, 4294771472, 639627257, 4294765215, 660599890, 4294759079, 681174602, 4294753069, 701338999, 4294747188, 721080937, 4294741439, 740388522, 4294735827, 759250124, 4294730354, 777654383, 4294725023, 795590212, 4294719839, 813046807, 4294714804, 830013654, 4294709920, 846480531, 4294705192, 862437519, 4294700622, 877875008, 4294696212, 892783698, 4294691966, 907154608, 4294687885, 920979082, 4294683973, 934248792, 4294680231, 946955747, 4294676662, 959092290, 4294673269, 970651112, 4294670052, 981625250, 4294667015, 992008094, 4294664158, 1001793389, 4294661484, 1010975241, 4294658994, 1019548120, 4294656690, 1027506861, 4294654573, 1034846670, 4294652645, 1041563127, 4294650906, 1047652184, 4294649357, 1053110175, 4294648000, 1057933812, 4294646835, 1062120190, 4294645864, 1065666785, 4294645086, 1068571463, 4294644502, 1070832474, 4294644113, 1072448454, 4294643918, 1073418433, 4294643918, 1073741824, 4294644113, 1073418433, 4294644502, 1072448454, 4294645086, 1070832474, 4294645864, 1068571463, 4294646835, 1065666785, 4294648000, 1062120190, 4294649357, 1057933812, 4294650906, 1053110175, 4294652645, 1047652184, 4294654573, 1041563127, 4294656690, 1034846670, 4294658994, 1027506861, 4294661484, 1019548120, 4294664158, 1010975241, 4294667015, 1001793389, 4294670052, 992008094, 4294673269, 981625250, 4294676662, 970651112, 4294680231, 959092290, 4294683973, 946955747, 4294687885, 934248792, 4294691966, 920979082, 4294696212, 907154608, 4294700622, 892783698, 4294705192, 877875008, 4294709920, 862437519, 4294714804, 846480531, 4294719839, 830013654, 4294725023, 813046807, 4294730354, 795590212, 4294735827, 777654383, 4294741439, 759250124, 4294747188, 740388522, 4294753069, 721080937, 4294759079, 701338999, 4294765215, 681174602, 4294771472, 660599890, 4294777848, 639627257, 4294784337, 618269337, 4294790937, 596538995, 4294797643, 574449320, 4294804451, 552013618, 4294811357, 529245403, 4294818357, 506158392, 4294825447, 482766489, 4294832622, 459083785, 4294839878, 435124547, 4294847211, 410903206, 4294854617, 386434352, 4294862090, 361732725, 4294869627, 336813204, 4294877222, 311690798, 4294884872, 286380642, 4294892572, 260897981, 4294900316, 235258165, 4294908101, 209476638, 4294915921, 183568930, 4294923773, 157550647, 4294931650, 131437461, 4294939549, 105245103, 4294947465, 78989348, 4294955393, 52686014, 4294963328, 26350943, 3968, 0, 81
+    };
+    
+    // close, but incorrect impl
+    private Point RandomPointNaive(ISc2Random rnd)
+    {
+        var angleInDegrees = rnd.RandomAngle();
+        var range = rnd.Random(Fixed.Zero, Diameter / 2);
+        
+        var angleInRadians = (float)angleInDegrees * MathF.PI / 180;
+        var (sin, cos) = MathF.SinCos(angleInRadians);
+        
+        var dx = range * cos;
+        var dy = range * sin;
         
         return Ceneter.Shifted(dx, dy);
     }

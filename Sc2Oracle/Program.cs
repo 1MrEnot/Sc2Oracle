@@ -9,16 +9,21 @@ public static class Program
     
     public static void Main(string[] args)
     {
-        var rnd = Sc2Random.FromEditor(0);
+        var rnd = Sc2Random.FromManualSetInCode(0);
         var circle = new Circle(new Point(50, 65), 15);
-        
-        while (true)
+
+        const int skip = 0;
+        const int count = 15;
+
+        for (int i = 0; i < skip; i++)
+            rnd.RandomPoint(circle);
+
+        for (int i = 0; i < count; i++)
         {
-            Console.WriteLine(rnd.RandomAngle());
-            Console.ReadLine();
+            Console.WriteLine(rnd.RandomPoint(circle));
         }
     }
-
+    
     public static void Solve()
     {
         var seeds = RngSolver.GetPossibleSeedsByIntSequence(0, 10000,

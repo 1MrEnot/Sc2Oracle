@@ -1,6 +1,8 @@
-﻿namespace Sc2Oracle.Primitives;
+﻿using System.Diagnostics;
 
-// Has high float/double convertion errors and incorrect toString
+namespace Sc2Oracle.Primitives;
+
+// Has slightly incorrect toString
 public readonly struct Fixed : IEquatable<Fixed>
 {
     public const int FixedPointFractionalBits = 12;
@@ -10,8 +12,8 @@ public readonly struct Fixed : IEquatable<Fixed>
     
     private Fixed(int repr) => _repr = repr;
 
-    public static Fixed FromInnerRepr(int repr) => new(repr);
-    public static Fixed FromInnerRepr(uint repr) => new((int)repr);
+    public static Fixed FromRepr(int repr) => new(repr);
+    public static Fixed FromRepr(uint repr) => new((int)repr);
     public uint InnerRepr => (uint)_repr;
     
     public static Fixed FromValue(int value) => new(value * Multiplier);
@@ -22,6 +24,7 @@ public readonly struct Fixed : IEquatable<Fixed>
     public static implicit operator Fixed(float value) => FromValue(value);
     public static implicit operator Fixed(double value) => FromValue(value);
 
+    public static implicit operator float(Fixed value) => (float)value._repr / Multiplier;
     public static implicit operator double(Fixed value) => (double)value._repr / Multiplier;
     
     public static Fixed Zero => new();
@@ -54,3 +57,51 @@ public readonly struct Fixed : IEquatable<Fixed>
         return ((double)this).ToString();
     }
 }
+
+public static class FixedMath
+{
+    /// <summary>
+    /// Calculate sin like in circle random point 
+    /// </summary>
+    /// <remarks>
+    /// Has high error, and we must have them too  
+    /// </remarks>
+    public static Fixed DoubleRadiansSin(Fixed radians2)
+    {
+        Debug.Assert(0 <= radians2 && radians2 <= 1, "Radians2 must be in [0; 1] range");
+
+        var resRepr = InenrSin(radians2.InnerRepr);
+        return Fixed.FromRepr(resRepr);
+    }
+    
+    private static uint InenrSin(uint ecx)
+    {
+        uint edx = 0x1000;
+        uint eax = 0;
+
+        uint eaxAdd = 0x2000;
+        uint edxAdd = 0x800;
+        
+        for (int i = 0; i < 13; i++)
+        {
+            if (ecx >= edx)
+            {
+                ecx -= edx;
+                eax += eaxAdd;
+            }
+
+            edx = eax + edxAdd;
+            ecx += ecx;
+
+            eaxAdd >>= 1;
+            edxAdd >>= 1;
+        }
+
+        if (ecx >= edx)
+            eax += 2;
+        eax >>= 1;
+        
+        return eax;
+    }
+}
+

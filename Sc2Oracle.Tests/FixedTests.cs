@@ -86,6 +86,32 @@ public class FixedTests
     public void ReconvertIsStable(double val)
     {
         var fix = Fixed.FromValue(val);
-        Assert.AreEqual(val, fix, 1 / (double)Fixed.FixedPointFractionalBits);
+        Assert.That((double)fix, Is.EqualTo(val).Within(1.0 / Fixed.FixedPointFractionalBits));
+    }
+    
+    [TestCase(0x00000000, 0x00000000u)] // 0.0 => 0.0
+    [TestCase(0x0000003D, 0x000003E6u)]
+    [TestCase(0x00000296, 0x00000CDCu)]
+    [TestCase(0x000002D5, 0x00000D76u)]
+    [TestCase(0x000003A5, 0x00000F44u)]
+    [TestCase(0x0000047A, 0x000010ECu)]
+    [TestCase(0x00000540, 0x00001254u)]
+    [TestCase(0x00000552, 0x00001272u)]
+    [TestCase(0x00000688, 0x00001470u)]
+    [TestCase(0x0000076D, 0x000015CCu)]
+    [TestCase(0x00000800, 0x000016A0u)] // 0.5 => 0.707
+    [TestCase(0x00000984, 0x000018ACu)]
+    [TestCase(0x00000DDF, 0x00001DCAu)]
+    [TestCase(0x00000ECC, 0x00001EC4u)]
+    [TestCase(0x00001000, 0x00002000u)]  // 1.0 => 1.0
+    public void CircleSinIsCorrect(int argument, uint doubledExtepectedRepr)
+    {
+        var arg = Fixed.FromRepr(argument);
+        var expectedRepr = doubledExtepectedRepr / 2;
+        var expected = Fixed.FromRepr(expectedRepr);
+        
+        var res = FixedMath.DoubleRadiansSin(arg);
+        
+        Assert.AreEqual(expected, res, 0.0005);
     }
 }

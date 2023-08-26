@@ -76,7 +76,7 @@ public class Sc2Random : ISc2Random
         var eax = (uint)((mul >>> 12) & 0xFFFFFFFF);
         eax += (uint)min.InnerRepr;
         
-        return Fixed.FromInnerRepr((int)eax);
+        return Fixed.FromRepr((int)eax);
     }
     
     public Fixed RandomAngle() => Random(Fixed.Zero, 360);
