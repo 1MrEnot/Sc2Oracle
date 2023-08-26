@@ -3,19 +3,39 @@
 public interface IShape
 {
     Point RandomPoint(ISc2Random rnd);
+    bool Contains(Point point);
+    Boundaries Boundaries { get; }
 }
+
+public readonly record struct Boundaries(Fixed Xmin, Fixed Xmax, Fixed Ymin, Fixed Ymax);
 
 public readonly record struct Point(Fixed X, Fixed Y)
 {
     public Point Shifted(Fixed dx, Fixed dy) => new(X + dx, Y + dy);
 }
 
-
-public record struct Circle(Point Ceneter, Fixed Diameter) : IShape
+public readonly record struct Circle(Point Ceneter, Fixed Diameter) : IShape
 {
     public Fixed Radius => Diameter / 2;
     
     public Point RandomPoint(ISc2Random rnd) => RandomPointInGame(rnd);
+    
+    public bool Contains(Point point)
+    {
+        var dx = (double)(Ceneter.X - point.X);
+        var dy = (double)(Ceneter.Y - point.Y);
+
+        var distanceToCenter = Math.Sqrt(dx * dx + dy * dy);
+
+        return distanceToCenter < Radius;
+    }
+
+    public Boundaries Boundaries => new(
+        Ceneter.X - Radius,
+        Ceneter.X + Radius,
+        Ceneter.Y - Radius,
+        Ceneter.Y + Radius
+    );
     
     // close, but incorrect impl
     private Point RandomPointNaive(ISc2Random rnd)
@@ -111,22 +131,88 @@ public record struct Circle(Point Ceneter, Fixed Diameter) : IShape
     };
 }
 
-public record struct Rectangle(Point Center, Fixed Width, Fixed Height) : IShape
+public readonly record struct Rectangle(Point Center, Fixed Width, Fixed Height) : IShape
 {
+    public Fixed HalfWidth => Width / 2;
+    public Fixed HalfHeight => Height / 2;
+    
     public Point RandomPoint(ISc2Random rnd)
     {
-        var dx = rnd.Random(0, Width) - Width / 2;
-        var dy = rnd.Random(0, Height) - Height / 2;
+        var dx = rnd.Random(0, Width) - HalfWidth;
+        var dy = rnd.Random(0, Height) - HalfHeight;
         
         return Center.Shifted(dx, dy);
     }
+    
+    public bool Contains(Point point)
+    {
+       return Center.X - HalfWidth < point.X && point.X < Center.X + HalfWidth && 
+           Center.Y - HalfHeight < point.Y && point.Y < Center.Y + HalfHeight;
+    }
+    
+    public Boundaries Boundaries => new (
+        Center.X - HalfWidth,
+        Center.X + HalfWidth,
+        Center.Y - HalfHeight,
+        Center.Y + HalfHeight
+    );
 }
 
-public record struct ComplexShape(params IShape[] Shapes) : IShape
+public readonly record struct ComplexShape(params IShape[] Shapes) : IShape
 {
     public Point RandomPoint(ISc2Random rnd)
     {
-        // todo: implement RandomPoint
-        throw new NotImplementedException();
+        if (Shapes is not { Length: > 0 })
+            return new Point();
+
+        var (xmin, xmax, ymin, ymax) = Boundaries;
+        
+        while (true)
+        {
+            var x = rnd.Random(xmin, xmax);
+            var y = rnd.Random(ymin, ymax);
+            var point = new Point(x, y);
+            if (Contains(point))
+                return point;
+        }
+    }
+
+    public bool Contains(Point point)
+    {
+        if (Shapes is not { Length: > 0 })
+            return false;
+        
+        foreach (var shape in Shapes)
+        {
+            if (shape.Contains(point))
+                return true;
+        }
+        
+        return false;
+    }
+
+    public Boundaries Boundaries
+    {
+        get
+        {
+            if (Shapes is not { Length: > 0 })
+                return new Boundaries();
+            
+            var res = Shapes[0].Boundaries;
+
+            for (int i = 1; i < Shapes.Length; i++)
+            {
+                var shape = Shapes[i];
+                var (shapeXMin, shapeXmax, shapeYmin, shapeYmax) = shape.Boundaries;
+                res = new Boundaries(
+                    Fixed.Min(res.Xmin, shapeXMin),
+                    Fixed.Max(res.Xmax, shapeXmax),
+                    Fixed.Min(res.Ymin, shapeYmin),
+                    Fixed.Max(res.Ymax, shapeYmax)
+                );
+            }
+            
+            return res;
+        }
     }
 }

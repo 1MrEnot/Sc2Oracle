@@ -16,6 +16,9 @@ public readonly struct Fixed : IEquatable<Fixed>
     public static Fixed FromRepr(uint repr) => new((int)repr);
     public uint InnerRepr => (uint)_repr;
     
+    public static Fixed Max(Fixed a, Fixed b) => a > b ? a : b;
+    public static Fixed Min(Fixed a, Fixed b) => a > b ? b : a;
+    
     public static Fixed FromValue(int value) => new(value * Multiplier);
     public static Fixed FromValue(float value) => new((int)Math.Round(value * Multiplier));
     public static Fixed FromValue(double value) => new((int)Math.Round(value * Multiplier));
