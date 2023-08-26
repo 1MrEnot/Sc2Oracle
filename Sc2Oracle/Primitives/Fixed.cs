@@ -38,8 +38,8 @@ public readonly struct Fixed : IEquatable<Fixed>
     
     public static Fixed operator +(Fixed left, Fixed right) => new(left._repr + right._repr);
     public static Fixed operator -(Fixed left, Fixed right) => new(left._repr - right._repr);
-    public static Fixed operator *(Fixed left, Fixed right) => new(left._repr * right._repr / Multiplier );
-    public static Fixed operator /(Fixed left, Fixed right) => new(left._repr * Multiplier / right._repr );
+    public static Fixed operator *(Fixed left, Fixed right) => new(left._repr * right._repr / Multiplier);
+    public static Fixed operator /(Fixed left, Fixed right) => new(left._repr * Multiplier / right._repr);
     
     public bool Equals(Fixed other) => _repr == other._repr;
 
