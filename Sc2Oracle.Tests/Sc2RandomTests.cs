@@ -68,7 +68,6 @@ public class Sc2RandomTests
         return rng.Random(min, max);
     }
     
-        
     [TestCase(41, -74, 187, 6, ExpectedResult = new[] { -17, 92, -5, 47, 148, 42})]
     [TestCase(1024, -321, 321, 6, ExpectedResult = new[] { 301, -283, 318, 199, 75, -114 })]
     public int[] IntSequenceIsCorrect(int seed, int min, int max, int count)
@@ -210,6 +209,50 @@ public class Sc2RandomTests
             new(50.7434, 65.531),
             new(44.3091, 64.707),
             new(52.7429, 59.1589),
+        };
+
+        Assert.Multiple(() =>
+        {
+            foreach (var point in expectedPoints)
+            {
+                var rngPoint = rng.RandomPoint(shape);
+                Assert.That((double)rngPoint.X, Is.EqualTo((double)point.X).Within(MaxErr));
+                Assert.That((double)rngPoint.Y, Is.EqualTo((double)point.Y).Within(MaxErr));
+            }
+        });
+    }
+    
+    [Test]
+    public void RandomComplexShapePointIsCorrect()
+    {
+        var rng = Sc2Random.FromManualSetInCode(0);
+        var shape = new ComplexShape(
+            new Rectangle(new Point(84, 64), 7, 9),
+            new Circle(new Point(65, 68), 8)
+        );
+
+        var expectedPoints = new Point[]
+        {
+            new (65.0759, 67.6177),
+            new (82.9387, 63.2537),
+            new (62.4944, 65.637),
+            new (67.3596, 65.1853),
+            new (82.8547, 65.0571),
+            new (68.2073, 66.052),
+            new (85.3521, 59.6526),
+            new (65.2441, 69.354),
+            new (83.094, 66.9951),
+            new (80.5579, 62.6279),
+            new (83.0747, 63.1316),
+            new (85.0608, 68.469),
+            new (66.2339, 67.7549),
+            new (63.4197, 68.3928),
+            new (67.0557, 70.7639),
+            new (67.4568, 68.0022),
+            new (66.8875, 66.2961),
+            new (83.2363, 68.0632),
+            new (64.8494, 67.5291),
+            new (67.6638, 68.228),
         };
 
         Assert.Multiple(() =>
