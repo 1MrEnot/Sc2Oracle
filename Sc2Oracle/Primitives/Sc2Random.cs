@@ -16,26 +16,28 @@ public interface ISc2Random
 public class Sc2Random : ISc2Random
 {
     private Sc2RandomSeed _seed;
+    internal Sc2RandomSeed Seed => _seed;
     
-    private Sc2Random(int initialValue)
+    private Sc2Random(int initialValue, bool forCampaign)
     {
-        var convertedGeneratorValue = GetInitialSeed0((uint)initialValue);
-        _seed = BuildInternalSeed((int)convertedGeneratorValue);
+        _seed = InternalSeedForInitializing(initialValue, forCampaign);
     }
-
+    
     private Sc2Random(Sc2RandomSeed seed)
     {
         _seed = seed;
     }
     
-    public static Sc2Random LikeInRealGame() => new(Environment.TickCount);
-    public static Sc2Random FromEditor(int seed) => new(seed);
+    public static Sc2Random LikeInCustomGame() => new(Environment.TickCount, false);
+    public static Sc2Random LikeInCamgain() => new(Environment.TickCount, true);
+    public static Sc2Random FromEditorCustomMap(int seed) => new(seed, false);
+    public static Sc2Random FromEditorCamgain(int seed) => new(seed, true);
     public static Sc2Random FromManualSetInCode(int seed) => new(BuildInternalSeed(seed));
     public static Sc2Random FromInternalSeed(Sc2RandomSeed seed) => new(seed);
     
-    public static Sc2RandomSeed SeedForInititalValue(int initialValue)
+    public static Sc2RandomSeed InternalSeedForInitializing(int initialValue, bool forCampaign=false)
     {
-        var seed0 = GetInitialSeed0((uint)initialValue);
+        var seed0 = GetInitialSeed0((uint)initialValue, forCampaign);
         var seed1 = GetInitialSeed1(seed0);
         return new Sc2RandomSeed(seed0, seed1);
     }
@@ -71,14 +73,16 @@ public class Sc2Random : ISc2Random
     
     #region internals4tests
     
-    internal static uint GetInitialSeed0(uint generatorIntValue)
+    internal static uint GetInitialSeed0(uint generatorIntValue, bool forCampaign)
     {
         var seed0 = ShuffleInitialSeed0(generatorIntValue);
         var seed1 = GetInitialSeed1(seed0);
 
         var seed = new Sc2RandomSeed(seed0, seed1);
         seed = RollNextSeed(seed);
-        seed = RollNextSeed(seed);
+        
+        if (!forCampaign)
+            seed = RollNextSeed(seed);
         
         return seed.Seed0;
     }

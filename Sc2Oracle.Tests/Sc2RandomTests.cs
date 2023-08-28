@@ -52,7 +52,17 @@ public class Sc2RandomTests
     [TestCase((uint)41, ExpectedResult = 3046366705)]
     public uint InitialSeed0IsCorrect(uint seed)
     {
-        return Sc2Random.GetInitialSeed0(seed);
+        return Sc2Random.GetInitialSeed0(seed, false);
+    }
+    
+    [Test]
+    public void CampaignEditorSetupIsCorrect()
+    {
+        var initialSeed = 0;
+        var rng = Sc2Random.FromEditorCamgain(initialSeed);
+        var expectedInternalSeed = new Sc2RandomSeed(0x51D1E34A, 0x5C1C30C4);
+        
+        Assert.AreEqual(expectedInternalSeed, rng.Seed);
     }
     
     #endregion
@@ -72,7 +82,7 @@ public class Sc2RandomTests
     [TestCase(1024, -321, 321, 6, ExpectedResult = new[] { 301, -283, 318, 199, 75, -114 })]
     public int[] IntSequenceIsCorrect(int seed, int min, int max, int count)
     {
-        var rng = Sc2Random.FromEditor(seed);
+        var rng = Sc2Random.FromEditorCustomMap(seed);
         var res = new int[count];
         for (int i = 0; i < count; i++)
         {
@@ -89,7 +99,7 @@ public class Sc2RandomTests
     [TestCaseSource(nameof(FixedTestCases))]
     public void FixedIsCorrect(int seed, Fixed min, Fixed max, Fixed expected)
     {
-        var rng = Sc2Random.FromEditor(seed);
+        var rng = Sc2Random.FromEditorCustomMap(seed);
         var value = rng.Random(min, max);
         
         Assert.That(value, Is.EqualTo(expected));
@@ -104,7 +114,7 @@ public class Sc2RandomTests
     {
         var shape = new Circle(new Point(50, 65), 15);
         
-        var rng = Sc2Random.FromEditor(0);
+        var rng = Sc2Random.FromEditorCustomMap(0);
         var expectedPoints = new Point[]
         {
             new(50.3777, 65.49),
@@ -166,7 +176,7 @@ public class Sc2RandomTests
         const int side = 15;
         var shape = new Rectangle(new Point(50, 65), side, side);
         
-        var rng = Sc2Random.FromEditor(0);
+        var rng = Sc2Random.FromEditorCustomMap(0);
         var expectedPoints = new Point[]
         {
             new(44.6826, 57.6025),

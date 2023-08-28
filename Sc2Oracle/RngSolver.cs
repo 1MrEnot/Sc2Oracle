@@ -16,7 +16,7 @@ public static class RngSolver
     {
         for (var i = 0; i < int.MaxValue; i++)
         {
-            var seed = Sc2Random.SeedForInititalValue(i);
+            var seed = Sc2Random.InternalSeedForInitializing(i);
             if (seed == expectedSeed)
             {
                 var ellapsedFromStartup = TimeSpan.FromMilliseconds(i);
@@ -37,14 +37,14 @@ public static class RngSolver
         
         Parallel.For(0, int.MaxValue, i =>
         {
-            var random = Sc2Random.FromEditor(i);
+            var random = Sc2Random.FromEditorCustomMap(i);
             if (RandomProducesIntSequence(random, min, max, values))
                 possibleSeeds.Add(i);
         });
         
         return possibleSeeds.Order().ToArray();
     }
-
+    
     public static DateTime[] MapSeedsToPossibleStartTimes(int[] seeds)
     {
         var res = new DateTime[seeds.Length];
