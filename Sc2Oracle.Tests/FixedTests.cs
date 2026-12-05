@@ -102,13 +102,13 @@ public class FixedTests
     [TestCase(0x00000DDF, 0x00001DCAu)]
     [TestCase(0x00000ECC, 0x00001EC4u)]
     [TestCase(0x00001000, 0x00002000u)]  // 1.0 => 1.0
-    public void CircleSinIsCorrect(int argument, uint doubledExtepectedRepr)
+    public void SqrtIsCorrect(int argument, uint doubledExpectedRepr)
     {
         var arg = Fixed.FromRepr(argument);
-        var expectedRepr = doubledExtepectedRepr / 2;
+        var expectedRepr = doubledExpectedRepr / 2;
         var expected = Fixed.FromRepr(expectedRepr);
         
-        var res = FixedMath.DoubleRadiansSine(arg);
+        var res = FixedMath.Sqrt(arg);
         
         Assert.AreEqual(expected, res, 0.0005);
     }

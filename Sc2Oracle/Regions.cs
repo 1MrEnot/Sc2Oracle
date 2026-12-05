@@ -57,16 +57,16 @@ public readonly record struct Circle(Point Center, Fixed Diameter) : IRegion
         var random8 = rnd.RandomFixed(Fixed.Zero, 8);
         var random1 = rnd.RandomFixed(Fixed.Zero, Fixed.One);
         
-        var sine = FixedMath.DoubleRadiansSine(random1);
-        var sineRad = sine * Radius;
+        var sqrt = FixedMath.Sqrt(random1);
+        var sqrtRadius = sqrt * Radius;
         
-        var dx = CalculateDelta(random8 + 2, sineRad);
-        var dy = CalculateDelta(random8, sineRad);
+        var dx = CalculateDelta(random8 + 2, sqrtRadius);
+        var dy = CalculateDelta(random8, sqrtRadius);
         
         return Center.Shifted(dx, dy);
     }
     
-    private static Fixed CalculateDelta(Fixed esiFixed, Fixed sinRad)
+    private static Fixed CalculateDelta(Fixed esiFixed, Fixed sqrtRadius)
     {
         var esi = esiFixed.InnerRepr;
         esi <<= 17;
@@ -77,7 +77,7 @@ public readonly record struct Circle(Point Center, Fixed Diameter) : IRegion
         eax ^= esi;
         eax -= esi;
         
-        return sinRad * Fixed.FromRepr(eax);
+        return sqrtRadius * Fixed.FromRepr(eax);
     }
     
     private static uint CalculateDeltaInner(uint ecx)

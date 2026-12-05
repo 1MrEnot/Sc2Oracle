@@ -93,50 +93,42 @@ public readonly struct Fixed : IEquatable<Fixed>, IComparable<Fixed>
 
 public static class FixedMath
 {
-    /// <summary> Calculate sine </summary>
-    /// <param name="radians2">Value from 0 to 1.
-    /// Zero represents angle of 0 rad, one represents angle of 2 radians</param>
-    /// <returns>sine of provided angle</returns>
-    /// <remarks>
-    /// In-game sine implementation has high error, so we must have too  
-    /// </remarks>
-    public static Fixed DoubleRadiansSine(Fixed radians2)
+    public static Fixed Sqrt(Fixed value)
     {
-        ArgumentOutOfRangeException.ThrowIfLessThan(radians2, 0);
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(radians2, 1);
+        ArgumentOutOfRangeException.ThrowIfLessThan(value, 0);
 
-        var resRepr = SineInner(radians2.InnerRepr);
-        return Fixed.FromRepr(resRepr);
+        var repr = SqrtInner(value.InnerRepr);
+        return Fixed.FromRepr(repr);
     }
     
-    private static uint SineInner(uint ecx)
+    private static uint SqrtInner(uint repr)
     {
-        uint edx = 0x1000;
-        uint eax = 0;
+        uint threshold = 0x1000;
+        uint result = 0;
 
-        uint eaxAdd = 0x2000;
-        uint edxAdd = 0x800;
+        uint resultStep = 0x2000;
+        uint thresholdStep = 0x800;
         
-        for (int i = 0; i < 13; i++)
+        for (var i = 0; i < 13; i++)
         {
-            if (ecx >= edx)
+            if (repr >= threshold)
             {
-                ecx -= edx;
-                eax += eaxAdd;
+                repr -= threshold;
+                result += resultStep;
             }
 
-            edx = eax + edxAdd;
-            ecx += ecx;
+            threshold = result + thresholdStep;
+            repr += repr;
 
-            eaxAdd >>= 1;
-            edxAdd >>= 1;
+            resultStep >>= 1;
+            thresholdStep >>= 1;
         }
 
-        if (ecx >= edx)
-            eax += 2;
-        eax >>= 1;
+        if (repr >= threshold)
+            result += 2;
+        result >>= 1;
         
-        return eax;
+        return result;
     }
 }
 
