@@ -1,5 +1,4 @@
 ﻿using System.Collections.Concurrent;
-using Sc2Oracle.Primitives;
 
 namespace Sc2Oracle;
 

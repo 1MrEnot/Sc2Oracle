@@ -1,6 +1,4 @@
-﻿using Sc2Oracle.Primitives;
-
-namespace Sc2Oracle.Tests;
+﻿namespace Sc2Oracle.Tests;
 
 public class Sc2RandomTests
 {
@@ -59,15 +57,5 @@ public class Sc2RandomTests
         var expectedInternalSeed = new Sc2RandomState(0x51D1E34A, 0x5C1C30C4);
         
         Assert.That(rng.State, Is.EqualTo(expectedInternalSeed));
-    }
-
-    [Test]
-    public void Foo()
-    {
-        var rng1 = Sc2Random.FromEditorCampaign(0);
-        var rng2 = Sc2Random.FromEditorCampaign(0);
-        
-        var a = rng1.RandomFixed(0, 1000);
-        var b = rng2.RandomFixed(1000, 2000);
     }
 }

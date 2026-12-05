@@ -1,7 +1,7 @@
 ﻿using System.Diagnostics;
 using System.Numerics;
 
-namespace Sc2Oracle.Primitives;
+namespace Sc2Oracle;
 
 public interface ISc2Random
 {

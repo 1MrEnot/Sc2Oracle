@@ -1,4 +1,4 @@
-﻿namespace Sc2Oracle.Primitives;
+﻿namespace Sc2Oracle;
 
 public interface IRegion
 {

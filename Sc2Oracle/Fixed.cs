@@ -1,9 +1,6 @@
-﻿using System.Diagnostics;
+﻿namespace Sc2Oracle;
 
-namespace Sc2Oracle.Primitives;
-
-// Has slightly incorrect toString
-public readonly struct Fixed : IEquatable<Fixed>
+public readonly struct Fixed : IEquatable<Fixed>, IComparable<Fixed>
 {
     public const int FixedPointFractionalBits = 12;
     private const int Multiplier = 1 << FixedPointFractionalBits;  // == 2^12 == 4096 
@@ -58,11 +55,19 @@ public readonly struct Fixed : IEquatable<Fixed>
 
     public static bool operator !=(Fixed left, Fixed right) => !left.Equals(right);
 
+    public int CompareTo(Fixed other)
+    {
+        return _repr.CompareTo(other._repr);
+    }
+    
     public override bool Equals(object? obj) => obj is Fixed other && Equals(other);
 
     public override int GetHashCode() => _repr;
     
-    // differs from original one, but still quite close
+    /// <remarks>
+    /// Differs from original one, but close enough for tests.
+    /// In real game amount of digits after decimal point depends on the value itself.
+    /// </remarks>
     public override string ToString()
     {
         return ((double)this).ToString();
@@ -80,7 +85,8 @@ public static class FixedMath
     /// </remarks>
     public static Fixed DoubleRadiansSine(Fixed radians2)
     {
-        Debug.Assert(0 <= radians2 && radians2 <= 1, "Radians2 must be in [0; 1] range");
+        ArgumentOutOfRangeException.ThrowIfLessThan(radians2, 0);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(radians2, 1);
 
         var resRepr = SineInner(radians2.InnerRepr);
         return Fixed.FromRepr(resRepr);

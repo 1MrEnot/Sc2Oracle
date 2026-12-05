@@ -1,6 +1,4 @@
-﻿using Sc2Oracle.Primitives;
-
-namespace Sc2Oracle.Tests;
+﻿namespace Sc2Oracle.Tests;
 
 public class Sc2RandomShapeTests
 {
