@@ -49,6 +49,7 @@ public readonly struct Fixed : IEquatable<Fixed>
         
         return new((int)res);
     }
+    
     public static Fixed operator /(Fixed left, Fixed right) => new(left._repr * Multiplier / right._repr);
     
     public bool Equals(Fixed other) => _repr == other._repr;
@@ -70,24 +71,22 @@ public readonly struct Fixed : IEquatable<Fixed>
 
 public static class FixedMath
 {
-    /// <summary>
-    /// Calculate sin 
-    /// </summary>
-    /// <remarks>
-    /// In-game sin implementation has high error, and we must have it too  
-    /// </remarks>
+    /// <summary> Calculate sine </summary>
     /// <param name="radians2">Value from 0 to 1.
     /// Zero represents angle of 0 rad, one represents angle of 2 radians</param>
-    /// <returns>Sin of provided angle</returns>
-    public static Fixed DoubleRadiansSin(Fixed radians2)
+    /// <returns>sine of provided angle</returns>
+    /// <remarks>
+    /// In-game sine implementation has high error, and we must have it too  
+    /// </remarks>
+    public static Fixed DoubleRadiansSine(Fixed radians2)
     {
         Debug.Assert(0 <= radians2 && radians2 <= 1, "Radians2 must be in [0; 1] range");
 
-        var resRepr = InenrSin(radians2.InnerRepr);
+        var resRepr = SineInner(radians2.InnerRepr);
         return Fixed.FromRepr(resRepr);
     }
     
-    private static uint InenrSin(uint ecx)
+    private static uint SineInner(uint ecx)
     {
         uint edx = 0x1000;
         uint eax = 0;

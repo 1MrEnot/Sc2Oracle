@@ -12,17 +12,17 @@ public static class RngSolver
         BootTime = DateTime.Now - TimeSpan.FromMilliseconds(Environment.TickCount);
     }
     
-    public static GameStartupInfo? FindGameStartupInfoOrDefault(Sc2RandomSeed expectedSeed)
+    public static GameStartupInfo? FindGameStartupInfoOrDefault(Sc2RandomState expectedState)
     {
         for (var i = 0; i < int.MaxValue; i++)
         {
             var seed = Sc2Random.InternalSeedForInitializing(i);
-            if (seed == expectedSeed)
+            if (seed == expectedState)
             {
-                var ellapsedFromStartup = TimeSpan.FromMilliseconds(i);
+                var elapsedFromStartup = TimeSpan.FromMilliseconds(i);
                 return new GameStartupInfo(
-                    ellapsedFromStartup,
-                    BootTime + ellapsedFromStartup,
+                    elapsedFromStartup,
+                    BootTime + elapsedFromStartup,
                     i
                 );
             }
@@ -54,13 +54,85 @@ public static class RngSolver
         
         return res;
     }
+
+    public static HashSet<int> CollectPossibleSeeds()
+    {
+        var cts = new CancellationTokenSource();
+        var seeds = new HashSet<int>(16000);
+        
+        Console.WriteLine("Press any button to start collecting timestamps");
+        Console.ReadLine();
+        
+        Task.Run(() =>
+        {
+            while (!cts.IsCancellationRequested)
+                seeds.Add(Environment.TickCount);
+        });
+        
+        Console.WriteLine("Press any button to stop collecting");
+        Console.ReadLine();
+        cts.Cancel();
+        
+        Console.WriteLine($"Collected {seeds.Count} unique possible seeds");
+        
+        return seeds;
+    }
+    
+    public static void FindInitialSeedByInternals(ISet<int> possibleSeeds)
+    {
+        Console.WriteLine("Enter seed in {seed0};{seed1} format");
+        var line = Console.ReadLine();
+        if (line is null)
+            throw new NullReferenceException("Missing entered line");
+        
+        var seedParts = line.Split(';').Select(uint.Parse).ToArray();
+        var seed = new Sc2RandomState(seedParts[0], seedParts[1]);
+
+        var sortedUniqieSeeds = possibleSeeds.Order().ToArray();
+        
+        if (TryFindSeed(sortedUniqieSeeds, seed, out var foundSeed))
+            Console.WriteLine(foundSeed);
+        else
+            Console.WriteLine("Not found");
+    }
+
+    private static bool TryFindSeed(int[] orderedSeeds, Sc2RandomState internalState, out int foundSeed)
+    {
+        var total = orderedSeeds.Length;
+        
+        for (var i = 0; i < total; i++)
+        {
+            var seed = orderedSeeds[i];
+            var possibleSeed = Sc2Random.InternalSeedForInitializing(seed);
+            if (possibleSeed == internalState)
+            {
+                Console.WriteLine($"Found, idx: {i}/{total}; {(double)i / total:P}");
+                foundSeed = seed;
+                return true;
+            }
+        }
+        
+        for (var seed = orderedSeeds[0]; seed < orderedSeeds[^1]; seed++)
+        {
+            var possibleSeed = Sc2Random.InternalSeedForInitializing(seed);
+            if (possibleSeed == internalState)
+            {
+                Console.WriteLine("Bruteforced");
+                foundSeed = seed;
+                return true;
+            }
+        }
+        
+        foundSeed = 0;
+        return false;
+    }
     
     private static bool RandomProducesIntSequence<T>(T random, int min, int max, params int[] values) 
         where T : ISc2Random
     {
         foreach (var expectedValue in values)
         {
-            var value = random.Random(min, max);
+            var value = random.RandomInt(min, max);
             if (value != expectedValue)
                 return false;
         }
@@ -69,4 +141,4 @@ public static class RngSolver
     }
 }
 
-public record GameStartupInfo(TimeSpan EllapsedFromStartupToStart, DateTime ApproxGameStart, int EquivalentManualSeed);
+public record GameStartupInfo(TimeSpan ElapsedFromStartupToStart, DateTime ApproxGameStart, int EquivalentManualSeed);

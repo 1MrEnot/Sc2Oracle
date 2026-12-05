@@ -1,6 +1,6 @@
 ﻿namespace Sc2Oracle.Primitives;
 
-public interface IShape
+public interface IRegion
 {
     Point RandomPoint(ISc2Random rnd);
     bool Contains(Point point);
@@ -14,7 +14,7 @@ public readonly record struct Point(Fixed X, Fixed Y)
     public Point Shifted(Fixed dx, Fixed dy) => new(X + dx, Y + dy);
 }
 
-public readonly record struct Circle(Point Ceneter, Fixed Diameter) : IShape
+public readonly record struct Circle(Point Center, Fixed Diameter) : IRegion
 {
     public Fixed Radius => Diameter / 2;
     
@@ -22,8 +22,8 @@ public readonly record struct Circle(Point Ceneter, Fixed Diameter) : IShape
     
     public bool Contains(Point point)
     {
-        var dx = (double)(Ceneter.X - point.X);
-        var dy = (double)(Ceneter.Y - point.Y);
+        var dx = (double)(Center.X - point.X);
+        var dy = (double)(Center.Y - point.Y);
 
         var distanceToCenter = Math.Sqrt(dx * dx + dy * dy);
 
@@ -31,17 +31,17 @@ public readonly record struct Circle(Point Ceneter, Fixed Diameter) : IShape
     }
 
     public Boundaries Boundaries => new(
-        Ceneter.X - Radius,
-        Ceneter.X + Radius,
-        Ceneter.Y - Radius,
-        Ceneter.Y + Radius
+        Center.X - Radius,
+        Center.X + Radius,
+        Center.Y - Radius,
+        Center.Y + Radius
     );
     
     // close, but incorrect impl
     private Point RandomPointNaive(ISc2Random rnd)
     {
         var angleInDegrees = rnd.RandomAngle();
-        var range = rnd.Random(Fixed.Zero, Radius);
+        var range = rnd.RandomFixed(Fixed.Zero, Radius);
         
         var angleInRadians = (float)angleInDegrees * MathF.PI / 180;
         var (sin, cos) = MathF.SinCos(angleInRadians);
@@ -49,21 +49,21 @@ public readonly record struct Circle(Point Ceneter, Fixed Diameter) : IShape
         var dx = range * cos;
         var dy = range * sin;
         
-        return Ceneter.Shifted(dx, dy);
+        return Center.Shifted(dx, dy);
     }
     
     private Point RandomPointInGame(ISc2Random rnd)
     {
-        var random8 = rnd.Random(Fixed.Zero, 8);
-        var random1 = rnd.Random(Fixed.Zero, Fixed.One);
+        var random8 = rnd.RandomFixed(Fixed.Zero, 8);
+        var random1 = rnd.RandomFixed(Fixed.Zero, Fixed.One);
         
-        var sin = FixedMath.DoubleRadiansSin(random1);
-        var sinRad = sin * Radius;
+        var sine = FixedMath.DoubleRadiansSine(random1);
+        var sineRad = sine * Radius;
         
-        var dx = CalculateDelta(random8 + 2, sinRad);
-        var dy = CalculateDelta(random8, sinRad);
+        var dx = CalculateDelta(random8 + 2, sineRad);
+        var dy = CalculateDelta(random8, sineRad);
         
-        return Ceneter.Shifted(dx, dy);
+        return Center.Shifted(dx, dy);
     }
     
     private static Fixed CalculateDelta(Fixed esiFixed, Fixed sinRad)
@@ -131,15 +131,15 @@ public readonly record struct Circle(Point Ceneter, Fixed Diameter) : IShape
     };
 }
 
-public readonly record struct Rectangle(Point Center, Fixed Width, Fixed Height) : IShape
+public readonly record struct Rectangle(Point Center, Fixed Width, Fixed Height) : IRegion
 {
     public Fixed HalfWidth => Width / 2;
     public Fixed HalfHeight => Height / 2;
     
     public Point RandomPoint(ISc2Random rnd)
     {
-        var dx = rnd.Random(0, Width) - HalfWidth;
-        var dy = rnd.Random(0, Height) - HalfHeight;
+        var dx = rnd.RandomFixed(0, Width) - HalfWidth;
+        var dy = rnd.RandomFixed(0, Height) - HalfHeight;
         
         return Center.Shifted(dx, dy);
     }
@@ -158,19 +158,50 @@ public readonly record struct Rectangle(Point Center, Fixed Width, Fixed Height)
     );
 }
 
-public readonly record struct ComplexShape(params IShape[] Shapes) : IShape
+public class ComplexRegion : IRegion
 {
+    private readonly IRegion[] _shapes;
+    private readonly Boundaries _boundaries;
+
+    private ComplexRegion(IRegion[] shapes)
+    {
+        _shapes = shapes;
+        
+        var boundaries = _shapes[0].Boundaries;
+        for (int i = 1; i < _shapes.Length; i++)
+        {
+            var shape = _shapes[i];
+            var (shapeXMin, shapeXmax, shapeYmin, shapeYmax) = shape.Boundaries;
+            boundaries = new Boundaries(
+                Fixed.Min(boundaries.Xmin, shapeXMin),
+                Fixed.Max(boundaries.Xmax, shapeXmax),
+                Fixed.Min(boundaries.Ymin, shapeYmin),
+                Fixed.Max(boundaries.Ymax, shapeYmax)
+            );
+        }
+
+        _boundaries = boundaries;
+    }
+    
+    public static ComplexRegion FromShapes(params IRegion[] shapes) => FromShapes(shapes.AsEnumerable());
+    
+    public static ComplexRegion FromShapes(IEnumerable<IRegion> shapes)
+    {
+        var shapesArray = shapes.ToArray();
+        if (shapesArray.Length == 0)
+            throw new ArgumentOutOfRangeException(nameof(shapes), "At least one shape must be provided.");
+        
+        return new ComplexRegion(shapesArray);
+    }
+    
     public Point RandomPoint(ISc2Random rnd)
     {
-        if (Shapes is not { Length: > 0 })
-            return new Point();
-
         var (xmin, xmax, ymin, ymax) = Boundaries;
         
         while (true)
         {
-            var x = rnd.Random(xmin, xmax);
-            var y = rnd.Random(ymin, ymax);
+            var x = rnd.RandomFixed(xmin, xmax);
+            var y = rnd.RandomFixed(ymin, ymax);
             var point = new Point(x, y);
             if (Contains(point))
                 return point;
@@ -179,10 +210,7 @@ public readonly record struct ComplexShape(params IShape[] Shapes) : IShape
 
     public bool Contains(Point point)
     {
-        if (Shapes is not { Length: > 0 })
-            return false;
-        
-        foreach (var shape in Shapes)
+        foreach (var shape in _shapes)
         {
             if (shape.Contains(point))
                 return true;
@@ -195,14 +223,14 @@ public readonly record struct ComplexShape(params IShape[] Shapes) : IShape
     {
         get
         {
-            if (Shapes is not { Length: > 0 })
+            if (_shapes is not { Length: > 0 })
                 return new Boundaries();
             
-            var res = Shapes[0].Boundaries;
+            var res = _shapes[0].Boundaries;
 
-            for (int i = 1; i < Shapes.Length; i++)
+            for (int i = 1; i < _shapes.Length; i++)
             {
-                var shape = Shapes[i];
+                var shape = _shapes[i];
                 var (shapeXMin, shapeXmax, shapeYmin, shapeYmax) = shape.Boundaries;
                 res = new Boundaries(
                     Fixed.Min(res.Xmin, shapeXMin),

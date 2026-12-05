@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="Sc2Oracle/Sc2Oracle.csproj" />
+  <Project Path="Sc2Oracle.Solver/Sc2Oracle.Solver.csproj" />
+  <Project Path="Sc2Oracle.Tests/Sc2Oracle.Tests.csproj" />
+</Solution>

@@ -7,69 +7,72 @@ public interface ISc2Random
 {
     void GameSetSeed(int newSeed);
     
-    int Random(int min, int max);
-    Fixed Random(Fixed min, Fixed max);
+    int RandomInt(int min, int max);
+    Fixed RandomFixed(Fixed min, Fixed max);
     Fixed RandomAngle();
-    Point RandomPoint(IShape shape);
+    Fixed RandomPercent();
+    Point RegionRandomPoint(IRegion region);
 }
 
 public class Sc2Random : ISc2Random
 {
-    private Sc2RandomSeed _seed;
-    internal Sc2RandomSeed Seed => _seed;
+    private Sc2RandomState _state;
+    internal Sc2RandomState State => _state;
     
     private Sc2Random(int initialValue, bool forCampaign)
     {
-        _seed = InternalSeedForInitializing(initialValue, forCampaign);
+        _state = InternalSeedForInitializing(initialValue, forCampaign);
     }
     
-    private Sc2Random(Sc2RandomSeed seed)
+    private Sc2Random(Sc2RandomState state)
     {
-        _seed = seed;
+        _state = state;
     }
     
     public static Sc2Random LikeInCustomGame() => new(Environment.TickCount, false);
-    public static Sc2Random LikeInCamgain() => new(Environment.TickCount, true);
+    public static Sc2Random LikeInCampaign() => new(Environment.TickCount, true);
     public static Sc2Random FromEditorCustomMap(int seed) => new(seed, false);
-    public static Sc2Random FromEditorCamgain(int seed) => new(seed, true);
-    public static Sc2Random FromManualSetInCode(int seed) => new(BuildInternalSeed(seed));
-    public static Sc2Random FromInternalSeed(Sc2RandomSeed seed) => new(seed);
+    public static Sc2Random FromEditorCampaign(int seed) => new(seed, true);
+    public static Sc2Random FromManualSetInCode(int seed) => new(BuildInternalState(seed));
+    public static Sc2Random FromInternalSeed(Sc2RandomState state) => new(state);
     
-    public static Sc2RandomSeed InternalSeedForInitializing(int initialValue, bool forCampaign=false)
+    public static Sc2RandomState InternalSeedForInitializing(int initialValue, bool forCampaign=false)
     {
         var seed0 = GetInitialSeed0((uint)initialValue, forCampaign);
         var seed1 = GetInitialSeed1(seed0);
-        return new Sc2RandomSeed(seed0, seed1);
+        return new Sc2RandomState(seed0, seed1);
     }
     
     public void GameSetSeed(int newSeed)
     {
-        _seed = BuildInternalSeed(newSeed);
+        _state = BuildInternalState(newSeed);
     }
     
-    public int Random(int min, int max)
+    public int RandomInt(int min, int max)
     {
-        _seed = RollNextSeed(_seed);
+        _state = RollNextSeed(_state);
         
         var uMax = (uint)max;
         var uMin = (uint)min;
         
-        var mulRaw = (ulong)(uMax - uMin + 1) * _seed.Seed0;
+        var mulRaw = (ulong)(uMax - uMin + 1) * _state.Seed0;
         var mul = (uint)(mulRaw >>> 32);
         
         return (int)(uMin + mul);
     }
     
-    public Fixed Random(Fixed min, Fixed max)
+    public Fixed RandomFixed(Fixed min, Fixed max)
     {
-        _seed = RollNextSeed(_seed);
-        var randomOneToZero = Fixed.FromRepr(_seed.Seed0 & 0xFFF);
+        _state = RollNextSeed(_state);
+        var randomOneToZero = Fixed.FromRepr(_state.Seed0 & 0x0000_0FFF);
         return (max - min) * randomOneToZero + min;
     }
     
-    public Fixed RandomAngle() => Random(Fixed.Zero, 360);
+    public Fixed RandomAngle() => RandomFixed(Fixed.Zero, 360);
     
-    public Point RandomPoint(IShape shape) => shape.RandomPoint(this);
+    public Fixed RandomPercent() => RandomFixed(Fixed.Zero, 100);
+
+    public Point RegionRandomPoint(IRegion region) => region.RandomPoint(this);
     
     #region internals4tests
     
@@ -78,7 +81,7 @@ public class Sc2Random : ISc2Random
         var seed0 = ShuffleInitialSeed0(generatorIntValue);
         var seed1 = GetInitialSeed1(seed0);
 
-        var seed = new Sc2RandomSeed(seed0, seed1);
+        var seed = new Sc2RandomState(seed0, seed1);
         seed = RollNextSeed(seed);
         
         if (!forCampaign)
@@ -104,9 +107,9 @@ public class Sc2Random : ISc2Random
         return a | b | c | d;
     }
     
-    internal static Sc2RandomSeed RollNextSeed(Sc2RandomSeed seed)
+    internal static Sc2RandomState RollNextSeed(Sc2RandomState state)
     {
-        var (seed0, seed1) = seed;
+        var (seed0, seed1) = state;
         
         var a = ((seed1 >>> 0) & 0xFF) - 0x1C;
         var b = ((seed1 >>> 8) & 0xFF) - 0x18;
@@ -148,11 +151,11 @@ public class Sc2Random : ISc2Random
     
     #endregion
     
-    private static Sc2RandomSeed BuildInternalSeed(int newSeed)
+    private static Sc2RandomState BuildInternalState(int newSeed)
     {
         var seed0 = (uint)newSeed;
         var seed1 = GetInitialSeed1(seed0);
-        return new Sc2RandomSeed(seed0, seed1);
+        return new Sc2RandomState(seed0, seed1);
     }
     
     private static uint ShuffleInitialSeed0(uint initialValue)
@@ -170,8 +173,8 @@ public class Sc2Random : ISc2Random
     
     #region arrays
 
-    private static readonly uint[] Arr1 =
-    {
+    public static readonly uint[] Arr1 =
+    [
         0, 3099354981, 2852767883, 313896942, 2405603159, 937357362, 627793884, 2648127673, 3316918511, 2097696650,
         1874714724, 3607201537, 1255587768, 4067088605, 3772741427, 1482887254, 1343838111, 3903140090, 4195393300,
         1118632049, 3749429448, 1741137837, 1970407491, 3452858150, 2511175536, 756094997, 1067759611, 2266550430,
@@ -201,10 +204,10 @@ public class Sc2Random : ISc2Random
         25085497, 2628386432, 605395429, 916469259, 2384220526, 2254837415, 1054503362, 745528876, 2496903497,
         151290352, 2981684885, 2735556987, 464596510, 1137851976, 4218313005, 3923506883, 1365741990, 3434129695,
         1946996346, 1723425172, 3724871409
-    };
+    ];
 
-    private static readonly uint[] Arr2 =
-    {
+    public static readonly uint[] Arr2 =
+    [
         0, 29518391, 59036782, 38190681, 118073564, 114017003, 76381362, 89069189, 236147128, 265370511, 228034006,
         206958561, 152762724, 148411219, 178138378, 190596925, 472294256, 501532999, 530741022, 509615401, 456068012,
         451764635, 413917122, 426358261, 305525448, 334993663, 296822438, 275991697, 356276756, 352202787, 381193850,
@@ -233,10 +236,10 @@ public class Sc2Random : ISc2Random
         2897069605, 2817622296, 2788420399, 2759153014, 2780249921, 2700618180, 2704950259, 2742877610, 2730399645,
         3049550800, 3020298727, 3057690558, 3078802825, 2999835404, 3004150075, 2974355298, 2961925461, 3151438440,
         3121956959, 3092510214, 3113327665, 3168701108, 3172786307, 3210370778, 3197646061
-    };
+    ];
 
-    private static readonly uint[] Arr3 =
-    {
+    public static readonly uint[] Arr3 =
+    [
         0, 421212481, 842424962, 724390851, 1684849924, 2105013317, 1448781702, 1329698503, 3369699848, 3519200073,
         4210026634, 3824474571, 2897563404, 3048111693, 2659397006, 2274893007, 1254232657, 1406739216, 2029285587,
         1643069842, 783210325, 934667796, 479770071, 92505238, 2182846553, 2600511768, 2955803355, 2838940570,
@@ -266,10 +269,10 @@ public class Sc2Random : ISc2Random
         3179948583, 4073438432, 3956313505, 3237863010, 3655790371, 347922877, 229101820, 646611775, 1066513022,
         1892689081, 1774917112, 1122387515, 1543337850, 3697634229, 3313392372, 3998419255, 4148705398, 3087642289,
         2702352368, 2319436851, 2468674930
-    };
+    ];
 
-    private static readonly uint[] Arr4 =
-    {
+    public static readonly uint[] Arr4 =
+    [
         0, 1996959894, 3993919788, 2567524794, 124634137, 1886057615, 3915621685, 2657392035, 249268274, 2044508324,
         3772115230, 2547177864, 162941995, 2125561021, 3887607047, 2428444049, 498536548, 1789927666, 4089016648,
         2227061214, 450548861, 1843258603, 4107580753, 2211677639, 325883990, 1684777152, 4251122042, 2321926636,
@@ -299,10 +302,10 @@ public class Sc2Random : ISc2Random
         936918000, 2847714899, 3736837829, 1202900863, 817233897, 3183342108, 3401237130, 1404277552, 615818150,
         3134207493, 3453421203, 1423857449, 601450431, 3009837614, 3294710456, 1567103746, 711928724, 3020668471,
         3272380065, 1510334235, 755167117
-    };
+    ];
     
     private static readonly uint[] NextSeedArr =
-    {
+    [
         2569475214, 147303165, 524216021, 3663051766,
         1783275637, 4288134632, 2679938014, 1184991873,
         1675823982, 1567390326, 3395933064, 632899523,
@@ -319,9 +322,9 @@ public class Sc2Random : ISc2Random
         2635460664, 1866134112, 2448134324, 1630895901,
         1443050074, 2469119395, 1128992640, 1021356279,
         644141462
-    };
+    ];
     
     #endregion
 }
 
-public readonly record struct Sc2RandomSeed(uint Seed0, uint Seed1);
+public readonly record struct Sc2RandomState(uint Seed0, uint Seed1);

@@ -110,7 +110,7 @@ public class FixedTests
         var expectedRepr = doubledExtepectedRepr / 2;
         var expected = Fixed.FromRepr(expectedRepr);
         
-        var res = FixedMath.DoubleRadiansSin(arg);
+        var res = FixedMath.DoubleRadiansSine(arg);
         
         Assert.AreEqual(expected, res, 0.0005);
     }
