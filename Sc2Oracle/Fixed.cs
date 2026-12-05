@@ -1,5 +1,9 @@
 ﻿namespace Sc2Oracle;
 
+/// <summary>
+/// SC2 fixed type.
+/// Q19.12 in <see href="https://en.wikipedia.org/wiki/Q_(number_format)">Q notation</see> + 1 sign bit.
+/// </summary>
 public readonly struct Fixed : IEquatable<Fixed>, IComparable<Fixed>
 {
     public const int FixedPointFractionalBits = 12;
@@ -65,8 +69,21 @@ public readonly struct Fixed : IEquatable<Fixed>, IComparable<Fixed>
     public override int GetHashCode() => _repr;
     
     /// <remarks>
-    /// Differs from original one, but close enough for tests.
-    /// In real game amount of digits after decimal point depends on the value itself.
+    /// Differs from the original one, but close enough for tests.
+    /// In the real game ToString sometimes hides part of the fractional part: the number of
+    /// visible fractional bits depends on the value itself, so the bigger the integer part,
+    /// the coarser the fractional step that still makes it to the output.
+    /// <code>
+    /// integer part    visible fractional step
+    /// 2^0  - 2^9      2^-12
+    /// 2^10 - 2^12     2^-11
+    /// 2^13            2^-10
+    /// 2^14            2^-9
+    /// 2^15            2^-8
+    /// 2^16            2^-7
+    /// 2^17            2^-6
+    /// 2^18            2^-5
+    /// </code>
     /// </remarks>
     public override string ToString()
     {
@@ -81,7 +98,7 @@ public static class FixedMath
     /// Zero represents angle of 0 rad, one represents angle of 2 radians</param>
     /// <returns>sine of provided angle</returns>
     /// <remarks>
-    /// In-game sine implementation has high error, and we must have it too  
+    /// In-game sine implementation has high error, so we must have too  
     /// </remarks>
     public static Fixed DoubleRadiansSine(Fixed radians2)
     {

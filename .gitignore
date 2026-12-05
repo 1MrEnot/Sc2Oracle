@@ -2,6 +2,7 @@
 *.user
 .idea/*
 .vs/
+.vscode/
 [Bb]in/
 [Oo]bj/
 _UpgradeReport_Files/
