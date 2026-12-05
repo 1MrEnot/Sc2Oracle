@@ -20,6 +20,7 @@
 
     <ItemGroup>
       <ProjectReference Include="..\Sc2Oracle\Sc2Oracle.csproj" />
+      <ProjectReference Include="..\Sc2Oracle.Solver\Sc2Oracle.Solver.csproj" />
     </ItemGroup>
 
 </Project>

@@ -12,6 +12,7 @@
 
     <ItemGroup>
         <InternalsVisibleTo Include="Sc2Oracle.Tests" />
+        <InternalsVisibleTo Include="Sc2Oracle.Solver" />
     </ItemGroup>
 
 </Project>
